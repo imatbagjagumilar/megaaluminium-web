@@ -1,0 +1,59 @@
+# Otomatis setiap ada perubahan di GitHub:
+#  1. Membuat ulang public/_worker.js dari folder src/
+#  2. Menyimpan _worker.js terbaru ke repository
+#  3. Menyediakan ZIP siap-upload ke Cloudflare Pages (tab Actions -> run terbaru -> Artifacts)
+name: Build website
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'dev/build-worker.rb'
+      - '.github/workflows/build.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-website
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Siapkan Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Buat ulang public/_worker.js
+        run: ruby dev/build-worker.rb
+
+      - name: Cek sintaks _worker.js
+        run: node --check public/_worker.js
+
+      - name: Simpan _worker.js terbaru ke repository
+        run: |
+          if git diff --quiet -- public/_worker.js; then
+            echo "_worker.js sudah terbaru."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/_worker.js
+            git commit -m "Build: perbarui public/_worker.js"
+            git push
+          fi
+
+      - name: Siapkan ZIP untuk Cloudflare Pages
+        uses: actions/upload-artifact@v4
+        with:
+          name: megaaluminium-cloudflare-upload
+          path: public/
+          retention-days: 30
