@@ -1,0 +1,15 @@
+{
+  "name": "megaaluminium-web",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "Website Mega Aluminium — Cloudflare Pages + Google Sheet",
+  "scripts": {
+    "build": "ruby dev/build-worker.rb",
+    "dev": "wrangler pages dev public --compatibility-date=2026-11-01",
+    "deploy": "wrangler pages deploy public"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
