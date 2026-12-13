@@ -4,7 +4,7 @@
 import { SITE, OUTLETS, NETWORK } from './config.js';
 import { esc, formatPhone } from '../public/assets/js/shared.js';
 
-export const ASSET_VERSION = '20261116b';
+export const ASSET_VERSION = '20261213a';
 
 /* ------------------------------ Ikon ------------------------------ */
 const I = {
@@ -131,7 +131,7 @@ ${jsonld}
   <div class="drawer-panel">
     <div class="drawer-head"><img src="${SITE.logo}" alt="" width="180" height="35"><button class="drawer-close" type="button" aria-label="Tutup menu">${icon('close', 24)}</button></div>
     <form action="/produk" method="get" class="drawer-search">${icon('search', 18)}<input type="search" name="q" placeholder="Cari produk…" aria-label="Cari produk"></form>
-    <a href="/">Beranda</a><a href="/produk">Semua Produk</a><a href="/kategori">Kategori</a>
+    <a href="/">Beranda</a><a href="/produk">Semua Produk</a><a href="/kategori">Kategori</a><a href="/merek">Merek</a>
     <div class="drawer-cats">${cats.map((c) => `<a href="/kategori/${c.slug}">${esc(c.name)} <small>${c.count}</small></a>`).join('')}</div>
     <a href="/lokasi">Lokasi Cabang</a><a href="/tentang">Tentang Kami</a>
     <button class="btn btn-wa btn-block" type="button" data-open-wa>${WA_ICON(18)} Chat WhatsApp</button>
@@ -149,7 +149,7 @@ ${o.body}
     </div>
     <div><h3>Kategori</h3><ul>${cats.slice(0, 9).map((c) => `<li><a href="/kategori/${c.slug}">${esc(c.name)}</a></li>`).join('')}<li><a href="/kategori">Semua kategori →</a></li></ul></div>
     <div><h3>Cabang</h3><ul class="footer-outlets">${OUTLETS.map((x) => `<li><a href="/lokasi#${x.id}"><strong>${esc(x.name)}</strong><span>${esc(x.address)}</span></a></li>`).join('')}</ul></div>
-    <div><h3>Informasi</h3><ul><li><a href="/produk">Semua Produk</a></li><li><a href="/produk?sort=baru">Produk Terbaru</a></li><li><a href="/lokasi">Lokasi &amp; Kontak</a></li><li><a href="/tentang">Tentang Kami</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div>
+    <div><h3>Informasi</h3><ul><li><a href="/produk">Semua Produk</a></li><li><a href="/produk?sort=baru">Produk Terbaru</a></li><li><a href="/merek">Merek</a></li><li><a href="/lokasi">Lokasi &amp; Kontak</a></li><li><a href="/tentang">Tentang Kami</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div>
   </div>
   <nav class="wrap footer-network" aria-label="${esc(NETWORK.title)}">
     <span class="footer-network-title">${esc(NETWORK.title)}</span>

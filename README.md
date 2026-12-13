@@ -22,13 +22,15 @@ Google Sheet  ──(CSV, cache 10 menit)──▶  Cloudflare Pages Function  �
 | `/kategori/profil-kusen` | Produk per kategori (+ filter & pencarian) |
 | `/produk` | Semua produk (+ filter kategori, jenis, merek, warna, pencarian) |
 | `/produk/tiang-polos` | Halaman jenis produk (semua merek & warna) |
+| `/merek` | Semua merek |
+| `/merek/dacon` | Semua produk satu merek (+ filter & pencarian) |
 | `/sku/dacon-035-tiang-polos-black-pc-alm1234` | Detail produk + tombol WhatsApp |
 | `/lokasi` | Cabang, peta & kontak marketing |
 | `/tentang` | Tentang kami |
 | `/sitemap.xml` | Sitemap otomatis (semua halaman di atas) |
 | `/robots.txt` | Robots |
 
-URL lama (`/locations`, `/products`, dll.) otomatis di-redirect 301 ke URL baru.
+URL lama (`/locations`, `/products`, dll.) otomatis di-redirect 301 ke URL baru. URL filter merek lama `/produk?brand=Dacon` di-redirect 301 ke `/merek/dacon`.
 
 ## Mengelola data
 

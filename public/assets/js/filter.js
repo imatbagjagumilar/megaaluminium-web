@@ -3,13 +3,14 @@
  */
 import { haystack, matchQuery } from './shared.js';
 
-/** f = { q, cat, type:[], brand:[], color:[], sort } ; scope = { cat?, type? } */
+/** f = { q, cat, type:[], brand:[], color:[], sort } ; scope = { cat?, type?, brand? } */
 export function applyFilters(products, f, names, scope = {}, skip = '') {
   const out = [];
   const q = (f.q || '').trim();
   for (const p of products) {
     if (scope.cat && p.cat !== scope.cat) continue;
     if (scope.type && p.type !== scope.type) continue;
+    if (scope.brand && p.brand !== scope.brand) continue;
     if (skip !== 'cat' && f.cat && p.cat !== f.cat) continue;
     if (skip !== 'type' && f.type && f.type.length && !f.type.includes(p.type)) continue;
     if (skip !== 'brand' && f.brand && f.brand.length && !f.brand.includes(p.brand)) continue;

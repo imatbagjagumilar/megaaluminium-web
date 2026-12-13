@@ -11,6 +11,15 @@ const names = (c) => ({
   cats: Object.fromEntries(c.categories.map((x) => [x.slug, x.name])),
 });
 const fmt = (n) => n.toLocaleString('id-ID');
+/** URL halaman merek. "Lainnya" tidak punya halaman sendiri. */
+export const brandHref = (c, name) => {
+  const b = c.brands.find((x) => x.name === name);
+  return b && b.name !== 'Lainnya' ? `/merek/${b.slug}` : '';
+};
+const brandLink = (c, name) => {
+  const h = brandHref(c, name);
+  return h ? `<a href="${h}">${esc(name)}</a>` : esc(name);
+};
 
 const orgLd = () => ({
   '@context': 'https://schema.org',
@@ -120,8 +129,8 @@ export function homePage(c) {
 
 <section class="section">
   <div class="wrap">
-    <div class="section-head"><div><span class="kicker">Merek</span><h2>Merek yang kami sediakan</h2></div></div>
-    <div class="brands">${brandList.map((b) => `<a class="brand-pill" href="/produk?brand=${encodeURIComponent(b.name)}">${esc(b.name)}<small>${b.count}</small></a>`).join('')}</div>
+    <div class="section-head"><div><span class="kicker">Merek</span><h2>Merek yang kami sediakan</h2></div><a class="link-more" href="/merek">Semua merek ${icon('arrow', 16)}</a></div>
+    <div class="brands">${brandList.map((b) => `<a class="brand-pill" href="/merek/${b.slug}">${esc(b.name)}<small>${b.count}</small></a>`).join('')}</div>
   </div>
 </section>
 
@@ -152,7 +161,7 @@ export function homePage(c) {
     description: SITE.description,
     jsonld: [
       orgLd(),
-      { '@context': 'https://schema.org', '@type': 'WebSite', url: SITE.url, name: SITE.name, potentialAction: { '@type': 'SearchAction', target: SITE.url + '/produk?q={search_term_string}', 'query-input': 'required name=search_term_string' } },
+      { '@context': 'https://schema.org', '@type': 'WebSite', url: SITE.url, name: SITE.name },
       { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     ],
     body,
@@ -201,9 +210,36 @@ ${c.categories.map((cat) => {
   }, c);
 }
 
+/* ============================== MEREK ============================== */
+export function brandsPage(c) {
+  const n = names(c);
+  const crumbs = [{ name: 'Beranda', href: '/' }, { name: 'Merek', href: '/merek' }];
+  const list = c.brands.filter((b) => b.name !== 'Lainnya');
+  const catsOf = (b) => Object.entries(c.products.filter((p) => p.brand === b.name).reduce((m, p) => ((m[p.cat] = (m[p.cat] || 0) + 1), m), {}))
+    .sort((a, b2) => b2[1] - a[1]).slice(0, 3).map(([k]) => n.cats[k]).filter(Boolean);
+  const body = `
+<section class="page-head"><div class="wrap">${breadcrumb(crumbs)}<h1>Merek Aluminium &amp; Aksesoris</h1><p class="lead">${list.length} merek tersedia di ${esc(SITE.name)} — profil aluminium, ACP, kaca, kunci, engsel dan aksesoris. Pilih merek untuk melihat semua produknya.</p></div></section>
+<section class="section"><div class="wrap">
+  <div class="brands">${list.map((b) => `<a class="brand-pill" href="/merek/${b.slug}">${esc(b.name)}<small>${b.count}</small></a>`).join('')}</div>
+  <div class="brand-table" style="margin-top:32px"><ul style="list-style:none;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
+  ${list.map((b) => `<li><a href="/merek/${b.slug}"><strong>${esc(b.name)}</strong></a> <small class="muted">— ${fmt(b.count)} produk${catsOf(b).length ? ` · ${esc(catsOf(b).join(', '))}` : ''}</small></li>`).join('')}
+  </ul></div>
+</div></section>`;
+  return layout({
+    path: '/merek', active: 'produk',
+    title: `Merek Aluminium, ACP & Aksesoris — ${SITE.name}`,
+    description: `${list.length} merek di ${SITE.name}: ${list.slice(0, 10).map((b) => b.name).join(', ')} dan lainnya. Cek produk tiap merek & hubungi marketing via WhatsApp.`,
+    jsonld: [breadcrumbLd(crumbs), {
+      '@context': 'https://schema.org', '@type': 'ItemList',
+      itemListElement: list.map((b, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE.url}/merek/${b.slug}`, name: b.name })),
+    }],
+    body,
+  }, c);
+}
+
 /* ============================== LISTING ============================== */
 /**
- * scope: { kind:'all'|'cat'|'type', cat?, type? }
+ * scope: { kind:'all'|'cat'|'type'|'brand', cat?, type?, brand? }
  * query: object dari URL (nilai berupa array)
  */
 export function listingPage(c, scope, query, path) {
@@ -211,7 +247,7 @@ export function listingPage(c, scope, query, path) {
   const one = (k) => (query[k] && query[k][0]) || '';
   const many = (k) => (query[k] || []).flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean);
   const f = { q: one('q'), cat: scope.kind === 'all' ? one('cat') : '', type: many('type'), brand: many('brand'), color: many('color'), sort: one('sort') || 'az' };
-  const sc = scope.kind === 'cat' ? { cat: scope.cat } : scope.kind === 'type' ? { type: scope.type } : {};
+  const sc = scope.kind === 'cat' ? { cat: scope.cat } : scope.kind === 'type' ? { type: scope.type } : scope.kind === 'brand' ? { brand: scope.brand } : {};
   const filtered = sortProducts(applyFilters(c.products, f, n, sc), f.sort);
   const fc = facets(c.products, f, n, sc);
   const total = filtered.length;
@@ -220,8 +256,20 @@ export function listingPage(c, scope, query, path) {
   const items = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const isFiltered = !!(f.q || f.cat || f.type.length || f.brand.length || f.color.length || (f.sort && f.sort !== 'az'));
 
-  let title, h1, intro, crumbs, catObj, typeObj;
-  if (scope.kind === 'cat') {
+  let title, h1, intro, crumbs, catObj, typeObj, brandObj, brandItems = [];
+  if (scope.kind === 'brand') {
+    brandObj = c.brands.find((x) => x.name === scope.brand);
+    brandItems = c.products.filter((p) => p.brand === scope.brand);
+    const top = (key, nm) => Object.entries(brandItems.reduce((m, p) => (p[key] && (m[p[key]] = (m[p[key]] || 0) + 1), m), {}))
+      .sort((a, b) => b[1] - a[1]).map(([k]) => nm[k] || k).filter(Boolean);
+    const cats = top('cat', n.cats), types = top('type', n.types);
+    const colors = [...new Set(brandItems.map((p) => p.colorLabel).filter(Boolean))];
+    const isEko = scope.brand === 'Ekonomi';
+    h1 = isEko ? 'Produk Aluminium Ekonomi' : `Produk ${scope.brand}`;
+    intro = `Tersedia ${fmt(brandItems.length)} produk ${isEko ? 'aluminium kelas ekonomi' : `merek ${scope.brand}`} di ${SITE.name}${cats.length ? `, meliputi ${cats.slice(0, 4).join(', ').toLowerCase()}` : ''}${types.length ? ` (${types.slice(0, 5).join(', ').toLowerCase()})` : ''}${colors.length > 1 ? ` dengan pilihan warna ${colors.slice(0, 5).join(', ').toLowerCase()}` : ''}. Hubungi marketing cabang terdekat untuk harga dan stok terbaru.`;
+    title = `${isEko ? 'Aluminium Ekonomi' : `${scope.brand}`} — ${brandItems.length} Produk, Harga & Stok | ${SITE.name}`;
+    crumbs = [{ name: 'Beranda', href: '/' }, { name: 'Merek', href: '/merek' }, { name: scope.brand, href: path }];
+  } else if (scope.kind === 'cat') {
     catObj = c.categories.find((x) => x.slug === scope.cat);
     h1 = catObj.name; intro = catObj.intro;
     title = `${catObj.name} — Harga & Stok | ${SITE.name}`;
@@ -257,8 +305,8 @@ export function listingPage(c, scope, query, path) {
     `<label class="fcheck${count ? '' : ' is-zero'}"><input type="checkbox" name="${name}" value="${esc(value)}"${checked ? ' checked' : ''}><span class="fbox">${icon('check', 12)}</span><span class="flabel">${labelHtml}</span><small data-count="${esc(value)}">${count || 0}</small></label>`;
 
   const catEntries = scope.kind === 'all' ? c.categories : [];
-  const typeEntries = c.types.filter((t) => (scope.kind === 'cat' ? t.cat === scope.cat || fc.type[t.slug] : scope.kind !== 'type'));
-  const brandEntries = c.brands.filter((b) => scope.kind === 'all' || fc.brand[b.name] || f.brand.includes(b.name));
+  const typeEntries = c.types.filter((t) => (scope.kind === 'cat' ? t.cat === scope.cat || fc.type[t.slug] : scope.kind === 'brand' ? fc.type[t.slug] || f.type.includes(t.slug) : scope.kind !== 'type'));
+  const brandEntries = scope.kind === 'brand' ? [] : c.brands.filter((b) => scope.kind === 'all' || fc.brand[b.name] || f.brand.includes(b.name));
   const colorEntries = c.colors.filter((x) => scope.kind === 'all' || fc.color[x.key] || f.color.includes(x.key));
 
   const sidebar = `<aside class="filters" id="filters-panel" aria-label="Filter produk">
@@ -294,7 +342,7 @@ export function listingPage(c, scope, query, path) {
   <div>${breadcrumb(crumbs)}<h1>${esc(h1)}</h1><p class="lead">${esc(intro)}</p>
   ${typeList.length ? `<div class="type-chips sm">${typeList.map((t) => `<a class="type-chip" href="/produk/${t.slug}"><span>${esc(t.name)}</span><small>${t.count}</small></a>`).join('')}</div>` : ''}
   </div>
-  ${scope.kind !== 'all' ? `<div class="page-head-art" aria-hidden="true">${illustration(scope.kind === 'type' ? (c.products.find((p) => p.type === scope.type) || {}).shape : catObj.shape, 'silver')}</div>` : ''}
+  ${scope.kind !== 'all' ? `<div class="page-head-art" aria-hidden="true">${illustration(scope.kind === 'type' ? (c.products.find((p) => p.type === scope.type) || {}).shape : scope.kind === 'brand' ? (brandItems[0] || {}).shape : catObj.shape, 'silver')}</div>` : ''}
 </div></section>
 <section class="section listing"><form class="wrap listing-in" id="listing" method="get" action="${path}" data-scope="${scopeJson}">
   ${sidebar}
@@ -312,6 +360,7 @@ export function listingPage(c, scope, query, path) {
     ${pager}
   </div>
 </form></section>
+${scope.kind === 'brand' ? `<section class="section section-alt"><div class="wrap"><h2 class="h3">Merek lainnya</h2><div class="brands">${c.brands.filter((b) => b.name !== 'Lainnya' && b.name !== scope.brand).map((b) => `<a class="brand-pill" href="/merek/${b.slug}">${esc(b.name)}<small>${b.count}</small></a>`).join('')}</div></div></section>` : ''}
 ${siblingTypes.length ? `<section class="section section-alt"><div class="wrap"><h2 class="h3">Jenis lain di ${esc(catObj.name)}</h2><div class="type-chips">${siblingTypes.map((t) => `<a class="type-chip" href="/produk/${t.slug}"><span>${esc(t.name)}</span><small>${t.count}</small></a>`).join('')}</div></div></section>` : ''}`;
 
   const canonicalPath = page > 1 && !isFiltered ? `${path}?page=${page}` : path;
@@ -358,7 +407,7 @@ export function productPage(c, p) {
 
   const specs = [
     ['Kode', `<code>${esc(p.kode)}</code>`],
-    ['Merek', `<a href="/produk?brand=${encodeURIComponent(p.brand)}">${esc(p.brand)}</a>`],
+    ['Merek', brandLink(c, p.brand)],
     ['Kategori', `<a href="/kategori/${cat.slug}">${esc(cat.name)}</a>`],
     typeName ? ['Jenis', `<a href="/produk/${p.type}">${esc(typeName)}</a>`] : null,
     p.colorLabel ? ['Warna', `<span class="dot" style="background:${swatch(p.color)}"></span>${esc(p.colorLabel)}`] : null,
@@ -383,7 +432,7 @@ export function productPage(c, p) {
       }).join('')}</div></div>` : ''}
     </div>
     <div class="pdp-info">
-      <div class="pdp-eyebrow"><a href="/produk?brand=${encodeURIComponent(p.brand)}">${esc(p.brand)}</a>${typeName ? ` · <a href="/produk/${p.type}">${esc(typeName)}</a>` : ''}</div>
+      <div class="pdp-eyebrow">${brandLink(c, p.brand)}${typeName ? ` · <a href="/produk/${p.type}">${esc(typeName)}</a>` : ''}</div>
       <h1>${esc(p.name)}</h1>
       <div class="pdp-badges">
         <button type="button" class="kode" data-copy="${esc(p.kode)}" title="Salin kode">${icon('copy', 14)} ${esc(p.kode)}</button>
@@ -489,6 +538,8 @@ ${[
   u('/', '1.0', 'daily'), u('/produk', '0.9', 'daily'), u('/kategori', '0.8', 'weekly'), u('/lokasi', '0.7', 'monthly'), u('/tentang', '0.5', 'monthly'),
   ...c.categories.map((x) => u(`/kategori/${x.slug}`, '0.8', 'weekly')),
   ...c.types.map((x) => u(`/produk/${x.slug}`, '0.7', 'weekly')),
+  u('/merek', '0.7', 'weekly'),
+  ...c.brands.filter((b) => b.name !== 'Lainnya').map((b) => u(`/merek/${b.slug}`, '0.7', 'weekly')),
   ...c.products.map((p) => u(`/sku/${p.slug}`, '0.6', 'weekly')),
 ].join('\n')}
 </urlset>`;
@@ -499,7 +550,6 @@ export function robotsTxt() {
 Allow: /
 Disallow: /api/
 Disallow: /*?*q=
-Disallow: /*?*brand=
 Disallow: /*?*color=
 Disallow: /*?*type=
 Disallow: /*?*sort=

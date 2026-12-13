@@ -3,7 +3,7 @@
  */
 import { illustration } from '../public/assets/js/shared.js';
 import {
-  homePage, categoriesPage, listingPage, productPage, locationsPage, aboutPage, notFoundPage,
+  homePage, categoriesPage, brandsPage, listingPage, productPage, locationsPage, aboutPage, notFoundPage,
   sitemapXml, robotsTxt, catalogJson,
 } from './pages.js';
 
@@ -39,6 +39,15 @@ export function route(catalog, pathname, search) {
 
   if (path === '/') return { status: 200, type: HTML, body: homePage(catalog) };
   if (path === '/kategori') return { status: 200, type: HTML, body: categoriesPage(catalog) };
+  if (path === '/produk') {
+    // URL lama filter merek (/produk?brand=Dacon) -> halaman merek (/merek/dacon)
+    const keys = Object.keys(query).filter((k) => query[k].some(Boolean));
+    if (keys.length === 1 && keys[0] === 'brand' && query.brand.length === 1 && !query.brand[0].includes(',')) {
+      const b = catalog.brands.find((x) => x.name.toLowerCase() === query.brand[0].trim().toLowerCase());
+      if (b && b.name !== 'Lainnya') return { status: 301, location: `/merek/${b.slug}` };
+    }
+  }
+  if (path === '/merek') return { status: 200, type: HTML, body: brandsPage(catalog) };
   if (path === '/produk') return { status: 200, type: HTML, body: listingPage(catalog, { kind: 'all' }, query, path) };
   if (path === '/lokasi') return { status: 200, type: HTML, body: locationsPage(catalog) };
   if (path === '/tentang') return { status: 200, type: HTML, body: aboutPage(catalog) };
@@ -49,6 +58,10 @@ export function route(catalog, pathname, search) {
   let m;
   if ((m = path.match(/^\/kategori\/([a-z0-9-]+)$/))) {
     if (catalog.categories.some((c) => c.slug === m[1])) return { status: 200, type: HTML, body: listingPage(catalog, { kind: 'cat', cat: m[1] }, query, path) };
+  }
+  if ((m = path.match(/^\/merek\/([a-z0-9-]+)$/))) {
+    const b = catalog.brands.find((x) => x.slug === m[1] && x.name !== 'Lainnya');
+    if (b) return { status: 200, type: HTML, body: listingPage(catalog, { kind: 'brand', brand: b.name }, query, path) };
   }
   if ((m = path.match(/^\/produk\/([a-z0-9-]+)$/))) {
     if (catalog.types.some((t) => t.slug === m[1])) return { status: 200, type: HTML, body: listingPage(catalog, { kind: 'type', type: m[1] }, query, path) };
