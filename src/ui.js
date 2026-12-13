@@ -47,7 +47,7 @@ export function waPicker(id, product) {
   <div class="wap-outlets" role="radiogroup" aria-label="Pilih cabang">
     ${OUTLETS.map((o) => `<label class="wap-outlet">
       <input type="radio" name="${id}-outlet" value="${esc(o.id)}">
-      <span class="wap-outlet-card">${icon('store', 18)}<span><strong>${esc(o.short)}</strong><small>${esc(o.city)}</small></span>${icon('check', 16, 'wap-tick')}</span>
+      <span class="wap-outlet-card">${icon('store', 18)}<span><strong>${esc(o.short)}</strong><small>${esc(o.city !== o.short ? o.city : o.region)}</small></span>${icon('check', 16, 'wap-tick')}</span>
     </label>`).join('')}
   </div>
   <div class="wap-step"><span class="wap-num">2</span><span class="wap-label">Pilih marketing</span></div>

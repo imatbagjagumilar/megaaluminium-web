@@ -43,8 +43,8 @@ export const SHEET = {
 export const OUTLETS = [
   {
     id: 'duren-sawit',
-    name: 'Mega Aluminium Duren Sawit',
-    short: 'Duren Sawit',
+    name: 'Mega Aluminium Jakarta Timur',
+    short: 'Jakarta Timur',
     city: 'Jakarta Timur',
     region: 'DKI Jakarta',
     postalCode: '13430',

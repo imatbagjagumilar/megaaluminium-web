@@ -51,8 +51,8 @@ const SHEET = {
 const OUTLETS = [
   {
     id: 'duren-sawit',
-    name: 'Mega Aluminium Duren Sawit',
-    short: 'Duren Sawit',
+    name: 'Mega Aluminium Jakarta Timur',
+    short: 'Jakarta Timur',
     city: 'Jakarta Timur',
     region: 'DKI Jakarta',
     postalCode: '13430',
@@ -876,7 +876,7 @@ function waPicker(id, product) {
   <div class="wap-outlets" role="radiogroup" aria-label="Pilih cabang">
     ${OUTLETS.map((o) => `<label class="wap-outlet">
       <input type="radio" name="${id}-outlet" value="${esc(o.id)}">
-      <span class="wap-outlet-card">${icon('store', 18)}<span><strong>${esc(o.short)}</strong><small>${esc(o.city)}</small></span>${icon('check', 16, 'wap-tick')}</span>
+      <span class="wap-outlet-card">${icon('store', 18)}<span><strong>${esc(o.short)}</strong><small>${esc(o.city !== o.short ? o.city : o.region)}</small></span>${icon('check', 16, 'wap-tick')}</span>
     </label>`).join('')}
   </div>
   <div class="wap-step"><span class="wap-num">2</span><span class="wap-label">Pilih marketing</span></div>
@@ -1075,7 +1075,7 @@ function homePage(c) {
     ['Bagaimana cara memesan produk di Mega Aluminium?', 'Buka halaman produk, pilih cabang terdekat dan marketing yang ingin dihubungi, lalu klik tombol WhatsApp. Pesan otomatis berisi nama, kode dan detail produk akan terkirim sehingga marketing kami bisa langsung memberikan harga dan info stok.'],
     ['Apakah harga produk tercantum di website?', 'Harga dapat berubah sewaktu-waktu, sehingga harga terbaru diberikan langsung oleh marketing kami via WhatsApp sesuai jumlah dan cabang pengambilan.'],
     ['Merek aluminium apa saja yang tersedia?', `Kami menyediakan ${brandList.slice(0, 8).map((b) => b.name).join(', ')} dan merek lainnya — total ${fmt(c.products.length)} produk aktif.`],
-    ['Di mana lokasi cabang Mega Aluminium?', OUTLETS.map((o) => `${o.name} (${o.city})`).join(', ') + '. Detail alamat dan peta ada di halaman Lokasi.'],
+    ['Di mana lokasi cabang Mega Aluminium?', OUTLETS.map((o) => (o.name.includes(o.city) ? o.name : `${o.name} (${o.city})`)).join(', ') + '. Detail alamat dan peta ada di halaman Lokasi.'],
     ['Apakah bisa melayani kebutuhan proyek?', 'Bisa. Tim kami melayani kebutuhan rumah tinggal, toko/ruko, hingga proyek dalam jumlah besar. Hubungi marketing cabang terdekat untuk penawaran.'],
   ];
 
@@ -1504,7 +1504,7 @@ function locationsPage(c) {
   return layout({
     path: '/lokasi', active: 'lokasi',
     title: `Lokasi Cabang & Kontak Marketing — ${SITE.name}`,
-    description: `Alamat dan nomor WhatsApp marketing Mega Aluminium: ${OUTLETS.map((o) => `${o.short} (${o.city})`).join(', ')}.`,
+    description: `Alamat dan nomor WhatsApp marketing Mega Aluminium: ${OUTLETS.map((o) => (o.city !== o.short ? `${o.short} (${o.city})` : o.short)).join(', ')}.`,
     jsonld: [breadcrumbLd(crumbs), orgLd(), ...OUTLETS.map(storeLd)],
     body,
   }, c);
